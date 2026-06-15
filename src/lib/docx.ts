@@ -39,7 +39,7 @@ export async function buildResumeDocx(loc: Locale, contacts: Contacts | null): P
   kids.push(line(loc.hero.stack, { size: 18, color: MUTED }));
   kids.push(line(`${loc.hero.statusPill} · ${loc.hero.location}`, { size: 18, color: MUTED }));
   if (contacts) kids.push(line(`${contacts.email} · ${contacts.phone} · ${contacts.telegram}`, { size: 20 }));
-  kids.push(line(`github.com/${links.github}`, { size: 20, color: MUTED }));
+  kids.push(line(`https://github.com/${links.github}`, { size: 20, color: MUTED }));
   if (url) kids.push(line(`${loc.ats.source}: ${url}`, { size: 18, color: MUTED }));
 
   // ---- summary ----
@@ -105,7 +105,7 @@ export async function buildResumeDocx(loc: Locale, contacts: Contacts | null): P
       if (det.metrics.length) kids.push(line(`${loc.modal.metrics}: ${det.metrics.join(" · ")}`, { italics: true, color: MUTED, size: 18 }));
     }
     kids.push(line(`${loc.projects.stackLabel}: ${p.tags.join(", ")}`, { italics: true, color: MUTED, size: 18 }));
-    const lk = [p.links.live, p.links.github].filter(Boolean) as string[];
+    const lk = [p.links.live, p.links.github].filter(Boolean).map((u) => "https://" + u) as string[];
     if (lk.length) kids.push(line(lk.join(" · "), { color: MUTED, size: 18 }));
   });
 

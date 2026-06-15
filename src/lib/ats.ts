@@ -13,68 +13,101 @@ export function resumeUrl(): string | null {
   }
 }
 
-/** Build the machine-readable plain-text résumé (the AI / ATS view). */
+/** Prefix a bare host/path with https:// (leaves already-absolute URLs alone). */
+function https(u: string): string {
+  return /^https?:\/\//i.test(u) ? u : "https://" + u;
+}
+
+/**
+ * Build the machine-readable plain-text résumé (the AI / ATS view).
+ *
+ * Structured for plain-text targets like hh.ru: a ═ header bar, ─ section
+ * dividers, a labelled contacts block, indentation and symbol bullets
+ * (■ entries · ▸ skill groups · • items) so the block stays visually
+ * organized even where the host strips formatting. Every link is absolute
+ * (https://…).
+ */
 export function buildAtsDoc(loc: Locale, contacts: Contacts | null): string {
-  const { roleLabel, keyLabel, stackLabel } = loc.projects;
-  let out = "";
+  const { keyLabel, stackLabel } = loc.projects;
+  const ru = loc.lang === "ru";
+  const W = 24;
 
-  out += `${loc.hero.name}\n${loc.hero.title}\n${loc.hero.stack}\n`;
-  out += `${loc.hero.statusPill} · ${loc.hero.location}\n`;
-  if (contacts) out += `${contacts.email} · ${contacts.phone} · ${contacts.telegram}\n`;
-  out += `github.com/${links.github}\n`;
+  const lines: string[] = [];
+  const push = (s = "") => lines.push(s);
+  const bar = (ch: string) => push(ch.repeat(W));
+  const section = (title: string) => {
+    push();
+    bar("─");
+    push(`  ${title.toUpperCase()}`);
+    bar("─");
+  };
+
+  // ---- header ----
+  bar("═");
+  push(`  ${loc.hero.name.toUpperCase()}`);
+  push(`  ${loc.hero.title}`);
+  bar("═");
+  push(loc.hero.stack);
+  push(`${loc.hero.statusPill} · ${loc.hero.location}`);
+
+  // ---- contacts ----
+  push();
+  push(loc.footer.heading.toUpperCase());
+  if (contacts) {
+    push(`  • Email: ${contacts.email}`);
+    push(`  • ${ru ? "Телефон" : "Phone"}: ${contacts.phone}`);
+    push(`  • Telegram: ${contacts.telegram} · ${https(contacts.telegramUrl)}`);
+  }
+  push(`  • GitHub: ${https("github.com/" + links.github)}`);
   const url = resumeUrl();
-  if (url) out += `${loc.ats.source}: ${url}\n`;
-  out += `\n`;
+  if (url) push(`  • ${loc.ats.source}: ${url}`);
 
-  out += `## ${loc.ats.summary.toUpperCase()}\n${loc.hero.pitch}\n\n`;
+  // ---- summary ----
+  section(loc.ats.summary);
+  push(loc.hero.pitch);
 
-  out += `## ${loc.competencies.title.toUpperCase()}\n`;
-  out += `${loc.competencies.items.join(" · ")}\n\n`;
+  // ---- competencies ----
+  section(loc.competencies.title);
+  loc.competencies.items.forEach((c) => push(`  • ${c}`));
 
-  out += `## ${loc.skills.title.toUpperCase()}\n`;
-  loc.skills.groups.forEach((g) => {
-    out += `${g.label}: ${g.items.join(", ")}\n`;
-  });
-  out += `\n`;
+  // ---- skills ----
+  section(loc.skills.title);
+  loc.skills.groups.forEach((g) => push(`  ▸ ${g.label}: ${g.items.join(", ")}`));
 
-  out += `## ${loc.exp.title.toUpperCase()}\n`;
-  out += `${loc.exp.commercial} ${loc.exp.commercialLabel}\n`;
+  // ---- experience ----
+  section(loc.exp.title);
+  push(`${loc.exp.commercial} ${loc.exp.commercialLabel}`);
   loc.exp.jobs.forEach((j) => {
-    out += `\n${j.company} — ${j.role} (${j.period}, ${j.duration})\n`;
-    j.bullets.forEach((b) => {
-      out += `  - ${b}\n`;
-    });
-    out += `  ${stackLabel}: ${j.stack}\n`;
+    push();
+    push(`  ■ ${j.company} — ${j.role}`);
+    push(`    ${j.period} · ${j.duration}`);
+    j.bullets.forEach((b) => push(`      • ${b}`));
+    push(`    ${stackLabel}: ${j.stack}`);
   });
-  out += `\n`;
 
-  out += `## ${loc.projects.title.toUpperCase()}\n`;
+  // ---- projects ----
+  section(loc.projects.title);
   loc.projects.items.forEach((p, idx) => {
     const det = projectDetails(idx, loc.lang);
-    out += `\n${p.t}\n`;
-    out += `${roleLabel}: ${p.role}\n`;
-    out += `${p.d}\n`;
-    if (det) out += `${det.summary}\n${loc.modal.architecture}: ${det.architecture}\n`;
-    out += `${keyLabel}:\n`;
-    p.key.forEach((k) => {
-      out += `  - ${k}\n`;
-    });
+    push();
+    push(`  ■ ${p.t} — ${p.role}`);
+    push(`    ${det ? det.summary : p.d}`);
+    if (det) push(`    ${loc.modal.architecture}: ${det.architecture}`);
+    push(`    ${keyLabel}:`);
+    p.key.forEach((k) => push(`      • ${k}`));
     if (det) {
-      out += `${loc.modal.highlights}:\n`;
-      det.highlights.forEach((h) => {
-        out += `  - ${h}\n`;
-      });
-      if (det.metrics.length) out += `${loc.modal.metrics}: ${det.metrics.join(" · ")}\n`;
+      push(`    ${loc.modal.highlights}:`);
+      det.highlights.forEach((h) => push(`      • ${h}`));
+      if (det.metrics.length) push(`    ${loc.modal.metrics}: ${det.metrics.join(" · ")}`);
     }
-    out += `${stackLabel}: ${p.tags.join(", ")}\n`;
-    const lk = [p.links.live, p.links.github].filter(Boolean);
-    if (lk.length) out += `${lk.join(" · ")}\n`;
+    push(`    ${stackLabel}: ${p.tags.join(", ")}`);
+    const lk = [p.links.live, p.links.github].filter(Boolean).map((u) => https(u as string));
+    if (lk.length) push(`    ${loc.footer.links}: ${lk.join(" · ")}`);
   });
-  out += `\n`;
 
-  out += `## ${loc.education.title.toUpperCase()}\n`;
-  loc.education.items.forEach((e) => {
-    out += `- ${e.t} — ${e.spec} (${e.sub})\n`;
-  });
-  return out;
+  // ---- education ----
+  section(loc.education.title);
+  loc.education.items.forEach((e) => push(`  • ${e.t} — ${e.spec} (${e.sub})`));
+
+  return lines.join("\n") + "\n";
 }
