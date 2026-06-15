@@ -1,0 +1,31 @@
+{
+  "name": "resume-site",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Ринат Чалимов — AI-native Fullstack-разработчик. Резюме/портфолио (Vite + React + TS).",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "start": "node server/index.mjs",
+    "serve": "npm run build && node server/index.mjs"
+  },
+  "dependencies": {
+    "docx": "^9.7.1",
+    "express": "^4.22.2",
+    "qrcode": "^1.5.4",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "react-router-dom": "^6.26.2"
+  },
+  "devDependencies": {
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.3",
+    "typescript": "^5.6.3",
+    "vite": "^5.4.10"
+  }
+}

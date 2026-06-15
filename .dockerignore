@@ -1,0 +1,9 @@
+node_modules
+dist
+.git
+*.log
+.claude
+.vscode
+# real contacts must NOT be baked into the image — provide them via env at runtime
+.env
+# (server/photo.* IS intentionally baked in — it's token-gated at runtime)

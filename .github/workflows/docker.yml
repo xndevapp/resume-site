@@ -1,0 +1,73 @@
+name: Docker
+
+on:
+  push:
+    # Only the default branch — pushes to ai/*, edit/*, etc. never build.
+    branches: [main]
+    # Only application / build inputs. The image carries the built site + the
+    # Express server; docs (README) and editor config never trigger a rebuild.
+    paths:
+      - "src/**"
+      - "server/**"
+      - "index.html"
+      - "vite.config.ts"
+      - "tsconfig.json"
+      - "Dockerfile"
+      - ".dockerignore"
+      - "package.json"
+      - "package-lock.json"
+      - ".github/workflows/docker.yml"
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Generate version
+        id: version
+        run: |
+          VERSION="$(date -u +%Y.%-m%d).${{ github.run_number }}"
+          echo "VERSION=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "Version: ${VERSION}"
+
+      - name: Login to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build & push
+        uses: docker/build-push-action@v5
+        with:
+          # Single container: the Dockerfile builds the Vite + React frontend and
+          # the Express server serves dist/ plus the private /api endpoints.
+          context: .
+          file: ./Dockerfile
+          push: true
+          build-args: |
+            BUILD_VERSION=${{ steps.version.outputs.VERSION }}
+          tags: |
+            ghcr.io/${{ github.repository_owner }}/resume-site:latest
+            ghcr.io/${{ github.repository_owner }}/resume-site:${{ steps.version.outputs.VERSION }}
+
+  deploy:
+    runs-on: ubuntu-latest
+    needs: build
+    steps:
+      - name: Trigger Coolify deploy
+        env:
+          COOLIFY_WEBHOOK: ${{ secrets.COOLIFY_WEBHOOK }}
+          COOLIFY_TOKEN: ${{ secrets.COOLIFY_TOKEN }}
+        run: |
+          if [ -z "$COOLIFY_WEBHOOK" ]; then
+            echo "No COOLIFY_WEBHOOK secret set — skipping deploy."
+            exit 0
+          fi
+          echo "Deploying → $COOLIFY_WEBHOOK"
+          curl -f -X POST "$COOLIFY_WEBHOOK" -H "Authorization: Bearer $COOLIFY_TOKEN"
