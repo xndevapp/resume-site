@@ -56,17 +56,27 @@ function HeroSocial() {
     setCopied(true);
     setTimeout(() => setCopied(false), 1500);
   };
+  // Tooltip on the mail button makes the copy action discoverable (GitHub /
+  // Telegram are links, but the mail icon copies silently — so spell it out and
+  // confirm with a "copied" bubble after the click).
+  const copyTip = `${loc.footer.copyHint} email`;
   return (
     <div className="hero-social">
-      <a className="icon-btn" href={links.githubUrl} target="_blank" rel="noopener noreferrer" aria-label="GitHub">
+      <a className="icon-btn has-tip" data-tip="GitHub" href={links.githubUrl} target="_blank" rel="noopener noreferrer" aria-label="GitHub">
         <IconGithub size={19} />
       </a>
       {contacts && (
         <>
-          <a className="icon-btn" href={contacts.telegramUrl} target="_blank" rel="noopener noreferrer" aria-label="Telegram">
+          <a className="icon-btn has-tip" data-tip="Telegram" href={contacts.telegramUrl} target="_blank" rel="noopener noreferrer" aria-label="Telegram">
             <IconTelegram size={19} />
           </a>
-          <button type="button" className="icon-btn" onClick={onMail} aria-label={loc.footer.copyHint + " email"}>
+          <button
+            type="button"
+            className={"icon-btn has-tip" + (copied ? " tip-show tip-ok" : "")}
+            data-tip={copied ? loc.footer.copied : copyTip}
+            onClick={onMail}
+            aria-label={copyTip}
+          >
             {copied ? <IconCheck size={18} /> : <IconMail size={19} />}
           </button>
         </>

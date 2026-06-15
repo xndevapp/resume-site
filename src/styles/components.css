@@ -175,6 +175,37 @@ main { flex: 1; }
 .hero-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 34px; }
 .hero-social { display: inline-flex; gap: 4px; }
 
+/* tooltip bubble for icon buttons — shows on hover/focus, and is forced visible
+   (.tip-show) right after a copy so the action and its result are both obvious */
+.has-tip { position: relative; }
+.has-tip::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%) translateY(4px);
+  padding: 5px 9px;
+  border-radius: 7px;
+  background: var(--text);
+  color: var(--bg);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  line-height: 1;
+  white-space: nowrap;
+  letter-spacing: .01em;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .14s ease, transform .14s ease;
+  z-index: 5;
+}
+.has-tip:hover::after,
+.has-tip:focus-visible::after,
+.has-tip.tip-show::after {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+.has-tip.tip-ok::after { background: var(--st-prod-dot); color: #fff; }
+
 /* photo lives in the horizontal hero row and shrinks (clamp) when space is tight */
 .hero-photo { position: relative; flex: 0 0 auto; width: clamp(150px, 22vw, 300px); }
 .photo-slot {
