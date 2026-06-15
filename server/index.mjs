@@ -18,6 +18,11 @@ const BASE = RAW === "/" ? "" : RAW.replace(/\/$/, "");
 const app = express();
 app.disable("x-powered-by");
 
+// Health probe — unauthenticated, independent of BASE_PATH and the static build,
+// so Docker/Coolify can check liveness cheaply. Registered first so nothing
+// (SPA fallback, static middleware) can swallow it.
+app.get("/health", (_req, res) => res.status(200).json({ status: "ok" }));
+
 // Private contact data — lives only here, gated by the URL token (?k=...).
 app.get(`${BASE}/api/contacts`, (req, res) => {
   const k = typeof req.query.k === "string" ? req.query.k : "";

@@ -26,6 +26,10 @@ RUN npm ci --omit=dev
 COPY --from=build /app/dist ./dist
 COPY server ./server
 EXPOSE 8080
+# Container health probe — hits the unauthenticated /health endpoint with Node's
+# built-in fetch (always present; no curl/wget needed). Standard defaults.
+HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \
+  CMD node -e "fetch('http://127.0.0.1:'+(process.env.PORT||8080)+'/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 # Provide contacts via env at runtime (recommended), e.g.:
 #   -e CONTACT_EMAIL=... -e CONTACT_PHONE=... -e CONTACT_TELEGRAM=... -e CONTACT_TELEGRAM_URL=...
 CMD ["node", "server/index.mjs"]
