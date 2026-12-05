@@ -20,7 +20,7 @@ ENV PORT=8080
 ARG BUILD_VERSION=dev
 ENV BUILD_VERSION=${BUILD_VERSION}
 LABEL org.opencontainers.image.version=${BUILD_VERSION} \
-      org.opencontainers.image.source=https://github.com/o-codify/resume-site
+      org.opencontainers.image.source=https://github.com/xndevapp/resume-site
 COPY package*.json ./
 RUN npm ci --omit=dev
 COPY --from=build /app/dist ./dist

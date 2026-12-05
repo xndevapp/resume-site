@@ -120,7 +120,7 @@ docker run -p 8080:8080 \
 Push в `main` (с изменениями в `src/**`, `server/**`, `Dockerfile` и пр.)
 запускает [`.github/workflows/docker.yml`](.github/workflows/docker.yml): образ
 собирается и пушится в GHCR
-(`ghcr.io/o-codify/resume-site:latest` плюс версия по дате
+(`ghcr.io/xndevapp/resume-site:latest` плюс версия по дате
 `YYYY.MDD.<run>`), затем дёргается вебхук Coolify для деплоя.
 
 Секреты репозитория (*Settings → Secrets and variables → Actions*):
